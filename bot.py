@@ -1,20 +1,23 @@
 import discord
 from discord.ext import commands
 import os
+from dotenv import load_dotenv
 
+load_dotenv()
 
-intents = discord.Intents.all()
-bot = commands.Bot(command_prefix='/', intents=intents)
-bot.run(os.getenv("TOKEN"))
+TOKEN = os.getenv("TOKEN")
+GUILD_ID = int(os.getenv("GUILD_ID"))
 
-GUILD_ID = 1462226236884386030  
+intents = discord.Intents.default()
+bot = commands.Bot(command_prefix="/", intents=intents)
+
 
 @bot.event
 async def on_ready():
-    guild = discord.Object(id=GUILD_ID)
-    bot.tree.clear_commands(guild=None)  # очищает глобальные
-    await bot.tree.sync(guild=guild)
-    print("Команды синхронизированы")
+    synced = await bot.tree.sync()
+    print(f"Синхронизировано {len(synced)} команд")
+
+
 
 @bot.event
 async def on_message(message):
@@ -36,16 +39,19 @@ async def on_message(message):
 async def hello(interaction: discord.Interaction):
     await interaction.response.send_message("Hello!")
 
-@bot.tree.command(name="clear", description="Удалить сообщения", guild=discord.Object(id=GUILD_ID))
+@bot.tree.command(name="clear", description="Удалить сообщения" , guild=discord.Object(id=GUILD_ID))
 async def clear(interaction: discord.Interaction, amount: int):
 
-    if not interaction.user.guild_permissions.manage_messages:
-        await interaction.response.send_message("У вас нет прав на использование этой команды", ephemeral=True)
-        return
+    await interaction.response.defer(ephemeral=True)
 
-    await interaction.response.defer()
-    deleted = await interaction.channel.purge(limit=amount)
-    await interaction.followup.send(f"Удалено {len(deleted)} сообщений", ephemeral=True)
+    channel = interaction.channel
+
+    deleted = await channel.purge(limit=amount)
+
+    await interaction.followup.send(
+        f"Удалено {len(deleted)} сообщений",
+        ephemeral=True
+    )
 
 @bot.tree.command(name="dm", description="Отправить сообщение пользователю", guild=discord.Object(id=GUILD_ID))
 async def dm(interaction: discord.Interaction, user: discord.Member, message: str, amount: int):
@@ -66,7 +72,7 @@ async def dm(interaction: discord.Interaction, user: discord.Member, message: st
         )
 
 
-
+bot.run(TOKEN)
 
 
 
